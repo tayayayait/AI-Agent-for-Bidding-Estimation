@@ -1,0 +1,181 @@
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* 기존 ShadCN 변수 매핑(가급적 유지하되 새 토큰 병행) */
+    --background: 210 40% 98%; /* #F8FAFC */
+    --foreground: 222.2 47.4% 11.2%; /* #0F172A */
+
+    --card: 0 0% 100%; /* #FFFFFF */
+    --card-foreground: 222.2 47.4% 11.2%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 47.4% 11.2%;
+
+    --primary: 221.2 83.2% 53.3%; /* #2563EB */
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 210 40% 96.1%; /* #F1F5F9 */
+    --secondary-foreground: 222.2 47.4% 11.2%;
+
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%; /* #475569 */
+
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+
+    --destructive: 0 72.2% 50.6%; /* #DC2626 */
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 214.3 31.8% 91.4%; /* #E2E8F0 */
+    --input: 214.3 31.8% 91.4%;
+    --ring: 221.2 83.2% 53.3%;
+
+    /* --- PoC 기획서 상세 토큰 --- */
+    /* Color (Base + Semantic) */
+    --color-bg: #f8fafc;
+    --color-surface: #ffffff;
+    --color-surface-2: #f1f5f9;
+    --color-text: #0f172a;
+    --color-text-muted: #475569;
+    --color-border: #e2e8f0;
+    --color-border-strong: #cbd5e1;
+    --color-primary-50: #eff6ff;
+    --color-primary-600: #2563eb;
+    --color-primary-700: #1d4ed8;
+    --color-primary-800: #1e40af;
+    --color-primary-900: #1e3a8a;
+    --color-success-50: #f0fdf4;
+    --color-success-600: #16a34a;
+    --color-warning-50: #fffbeb;
+    --color-warning-600: #d97706;
+    --color-danger-50: #fef2f2;
+    --color-danger-600: #dc2626;
+    --color-overlay: rgba(11, 18, 32, 0.6);
+    --color-focus-ring: rgba(37, 99, 235, 0.25);
+
+    /* Typography */
+    --font-sans:
+      "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR",
+      "Segoe UI", system-ui, sans-serif;
+    --font-mono: Consolas, ui-monospace, SFMono-Regular, Menlo, monospace;
+    --fs-12: 12px;
+    --lh-16: 16px;
+    --fs-13: 13px;
+    --lh-18: 18px;
+    --fs-14: 14px;
+    --lh-20: 20px;
+    --fs-16: 16px;
+    --lh-24: 24px;
+    --fs-20: 20px;
+    --lh-28: 28px;
+    --fw-400: 400;
+    --fw-600: 600;
+    --fw-700: 700;
+
+    /* Spacing (4px scale) */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-10: 40px;
+
+    /* Radius */
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-pill: 999px;
+    --radius: 0.5rem; /* ShadCN 호환 */
+
+    /* Shadow */
+    --shadow-1: 0 1px 2px rgba(15, 23, 42, 0.06);
+    --shadow-2: 0 8px 24px rgba(15, 23, 42, 0.12);
+    --shadow-3: 0 16px 40px rgba(15, 23, 42, 0.18);
+    --shadow-focus: 0 0 0 3px rgba(37, 99, 235, 0.25);
+
+    /* Motion */
+    --dur-1: 120ms;
+    --dur-2: 160ms;
+    --dur-3: 240ms;
+    --dur-4: 320ms;
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+    /* Z-Index Scale */
+    --z-base: 0;
+    --z-sticky: 10;
+    --z-dropdown: 100;
+    --z-overlay: 800;
+    --z-drawer: 900;
+    --z-modal: 1000;
+    --z-toast: 1100;
+    --z-tooltip: 1200;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* 스크롤바 커스텀 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border-radius: var(--radius-pill);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-muted);
+}
+
+/* 지원 해상도 미만(1024px) 안내 패널 */
+@media (max-width: 1023px) {
+  body::before {
+    content: "원활한 사용을 위해 PC(최소 1024px 이상) 해상도를 권장합니다. 가로 스크롤이 발생할 수 있습니다.";
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: var(--z-toast);
+    background-color: var(--color-warning-50);
+    color: var(--color-warning-600);
+    padding: var(--space-2) var(--space-4);
+    text-align: center;
+    font-size: var(--fs-13);
+    line-height: var(--lh-18);
+    font-weight: var(--fw-600);
+    border-bottom: 1px solid var(--color-warning-600);
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

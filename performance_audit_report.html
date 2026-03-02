@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <title>성능 최적화 감사 보고서</title>
+    <style>
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+        line-height: 1.6;
+        padding: 20px;
+        max-width: 800px;
+        margin: 0 auto;
+        color: #333;
+      }
+      h1 {
+        color: #000;
+        border-bottom: 2px solid #eaeaea;
+        padding-bottom: 10px;
+      }
+      h2 {
+        color: #444;
+        margin-top: 30px;
+      }
+      .badge {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: bold;
+        margin-left: 10px;
+      }
+      .critical {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      .high {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      .code {
+        background: #f4f4f5;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-family: monospace;
+        font-size: 14px;
+      }
+      .card {
+        border: 1px solid #eaeaea;
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 15px;
+        background: #fafafa;
+      }
+      .before-code,
+      .after-code {
+        background: #1e1e1e;
+        color: #d4d4d4;
+        padding: 10px;
+        border-radius: 6px;
+        overflow-x: auto;
+        font-family: monospace;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>🚀 매칭 및 AI 분석 성능 최적화 감사 보고서</h1>
+    <p><strong>생성일:</strong> 2026-03-02</p>
+    <p>
+      Vercel React Best Practices (@/vercel-react-best-practices) 기반으로
+      <code>Index.tsx</code> 컴포넌트의 성능 병목을 분석하고 최적화 방안을
+      제안합니다.
+    </p>
+
+    <h2>1. 병목 원인 분석 (Waterfalls)</h2>
+
+    <div class="card">
+      <h3>
+        🚨 1. 순차적 DB 업데이트 (Sequential Waterfalls)
+        <span class="badge critical">CRITICAL</span>
+      </h3>
+      <p>
+        <code>handleMatchingComplete</code> 내에서 AI 매칭 결과를 DB에 저장할 때
+        <code>for...of</code> 문을 사용해 순차적으로 업데이트(await)하고
+        있습니다. 아이템이 50개라면 왕복 네트워크 비용이 50배가 되어 결과
+        화면으로 넘어가는 속도가 매우 느려집니다.
+      </p>
+      <div class="before-code">
+        for (const u of updates) { await
+        supabase.from("batch_items").update(...).eq("id", u.id); // 🔥 병목 발생
+        }
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>
+        ⚠️ 2. 불필요한 데이터 재조회 (Redundant Fetching)
+        <span class="badge high">HIGH</span>
+      </h3>
+      <p>
+        DB 업데이트 후 최신 데이터를 화면에 보여주기 위해
+        <code>batch_items</code>를 다시 조회합니다. 클라이언트는 이미 최신
+        데이터(<code>updates</code>)를 확보하고 있으므로, 로컬에서
+        병합(Optimistic UI 기법)하면 불필요한 네트워크 지연을 없앨 수 있습니다.
+      </p>
+      <div class="before-code">
+        const { data: updatedItems } = await
+        supabase.from("batch_items").select("*").eq("batch_id", batchId); // ⏱
+        불필요한 1 round trip setReviewItems(updatedItems);
+      </div>
+    </div>
+
+    <h2>2. 최적화 해결 방안 (Optimization Plan)</h2>
+
+    <div class="card">
+      <h3>✅ 1. Promise.all()를 사용한 독립적 작업의 병렬 처리</h3>
+      <p>
+        루프 내 <code>await</code>를 제거하고, <code>Promise.all()</code>을
+        사용하여 여러 개의 DB 업데이트 작업을 동시에 던집니다. 이는
+        <strong
+          >Eliminating Waterfalls: Promise.all() for Independent
+          Operations</strong
+        >
+        규칙을 완벽하게 준수합니다.
+      </p>
+      <div class="after-code">
+        // 독립적인 DB 업데이트를 병렬로 실행 (1 round trip) const
+        updatePromises = updates.map(u =>
+        supabase.from("batch_items").update({...}).eq("id", u.id) ); const
+        batchStatusPromise = supabase.from("batches").update({ status: "완료"
+        }).eq("id", batchId); await Promise.all([...updatePromises,
+        batchStatusPromise]);
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>✅ 2. 로컬 데이터 직접 바인딩 (Optimistic Update)</h3>
+      <p>
+        네트워크 조회 데이터를 기다리지 않고, 이미 메모리에 있는
+        <code>updates</code> 배열을 활용하여 페이지 전환을 즉각 수행합니다.
+        데이터를 기다리는 지연시간(Latency)을 제거합니다.
+      </p>
+      <div class="after-code">
+        // DB 재조회 로직 제거 및 로컬 상태 반영 const finalItems =
+        items.map(item => { const updatedData = updates.find(u => u.id ===
+        item.id); return { ...item, ...updatedData, status: "대기" }; });
+        setReviewItems(finalItems); executeNavigation(3); // 즉각적인 화면 전환
+      </div>
+    </div>
+
+    <h2>3. 기대 효과 (Impact)</h2>
+    <ul>
+      <li>
+        <strong>매칭 분석 속도 단축 (AI 응답 후 DB 처리):</strong>
+        <code>O(N)</code>이었던 DB 액세스 처리 지연 시간이 <code>O(1)</code>에
+        가깝게 대폭 감소합니다.
+      </li>
+      <li>
+        <strong>화면 전환(결과 검수) 체감 속도 향상:</strong> 추가적인 네트워크
+        왕복(Round Trip) 시간이 사라지면서 즉각적으로 3단계(결과 검수)로
+        넘어가게 되어 사용자 경험(UX)이 극대화됩니다.
+      </li>
+    </ul>
+  </body>
+</html>
